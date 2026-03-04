@@ -1,0 +1,252 @@
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Bangers&family=Orbitron:wght@900&display=swap');
+
+    
+
+        body {
+            margin: 0;
+            background: #050505;
+            color: white;
+            font-family: 'Cinzel', serif;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .vignette {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, transparent 60%, rgba(0, 0, 0, 0.9) 100%);
+            pointer-events: none;
+            z-index: 49;
+        }
+
+        /* --- UI COMPONENTS --- */
+
+        .hud-panel {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            filter: drop-shadow(0 0 5px rgba(0, 0, 0, 0.8));
+        }
+
+        .bar-frame {
+            height: 32px;
+            background: #1a1a1a;
+            border: 2px solid #444;
+            border-bottom: 4px solid #222;
+            transform: skewX(-20deg);
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 0 10px #000;
+        }
+
+        .health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff3333 0%, #a00 100%);
+            width: 100%;
+            transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            z-index: 2;
+        }
+
+        .health-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 50%;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .health-damage {
+            height: 100%;
+            background: #fff;
+            width: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+            transition: width 0.5s ease-out 0.2s;
+        }
+
+        .shield-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ffd700, #ffaa00);
+            width: 0%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 3;
+            mix-blend-mode: normal;
+            opacity: 0.9;
+            box-shadow: 0 0 10px gold;
+            transition: width 0.1s linear;
+        }
+
+        .energy-frame {
+            height: 10px;
+            background: #001122;
+            border: 1px solid #005577;
+            margin-top: 6px;
+            transform: skewX(-20deg);
+            width: 80%;
+            align-self: flex-start;
+        }
+
+        .energy-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00eaff, #0055ff);
+            width: 0%;
+            box-shadow: 0 0 8px #00eaff;
+            transition: width 0.1s linear;
+        }
+
+        /* Character Cards */
+        .char-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            width: 100%;
+            max-width: 1000px;
+            padding: 1rem;
+            max-height: 60vh; /* Scrollable if too many chars */
+            overflow-y: auto;
+        }
+
+        @media (min-width: 768px) {
+            .char-grid {
+                grid-template-columns: repeat(7, 1fr);
+            }
+        }
+
+        .char-card {
+            background: rgba(20, 20, 25, 0.6);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-bottom: 3px solid rgba(0, 0, 0, 0.5);
+            border-radius: 12px;
+            height: 180px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .char-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            border-color: rgba(255, 255, 255, 0.4);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.7), 0 0 20px rgba(255, 255, 255, 0.1);
+        }
+
+        @keyframes pulseGlow {
+            0% { box-shadow: 0 0 25px rgba(255, 215, 0, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(255, 215, 0, 0.6); }
+            100% { box-shadow: 0 0 25px rgba(255, 215, 0, 0.3); }
+        }
+
+        .char-card.selected {
+            background: linear-gradient(145deg, rgba(50, 40, 10, 0.8), rgba(20, 15, 0, 0.9));
+            border-color: #ffd700;
+            animation: pulseGlow 2s infinite ease-in-out;
+            transform: scale(1.08) translateY(-5px);
+            z-index: 10;
+        }
+
+        .char-card.selected h3 {
+            color: #ffd700;
+            text-shadow: 0 0 10px orange;
+        }
+
+        #card-9 {
+            border: 1px solid #ffd700;
+        }
+
+        /* God */
+
+        /* Ultimate Cut-in */
+        #ultimate-preview {
+            position: fixed;
+            top: 50%;
+            left: -150%;
+            width: 150%;
+            height: 280px;
+            background: linear-gradient(90deg, rgba(0, 0, 0, 0.95) 20%, rgba(200, 0, 0, 0.8) 60%, transparent);
+            transform: translateY(-50%) skewX(-20deg);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            padding-left: 15%;
+            transition: left 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+            border-top: 4px solid #fff;
+            border-bottom: 4px solid #fff;
+            pointer-events: none;
+        }
+
+        #ultimate-preview.active {
+            left: -15%;
+        }
+
+        #ultimate-text {
+            font-family: 'Bangers', cursive;
+            font-size: 6rem;
+            color: #fff;
+            text-transform: uppercase;
+            text-shadow: 5px 5px 0 #000;
+            transform: skewX(20deg);
+            white-space: nowrap;
+        }
+
+        #ultimate-icon {
+            font-size: 8rem;
+            margin-right: 30px;
+            transform: skewX(20deg);
+            filter: drop-shadow(0 0 20px gold);
+        }
+
+        .glow-text {
+            text-shadow: 0 0 10px currentColor;
+        }
+
+        .hud-name {
+            font-family: 'Orbitron', sans-serif;
+            letter-spacing: 2px;
+            font-size: 1.2rem;
+            margin-bottom: 4px;
+        }
+
+        #special-fx {
+            position: fixed;
+            inset: 0;
+            background: white;
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            mix-blend-mode: overlay;
+            transition: opacity 0.1s;
+        }
+
+        .hidden-layer {
+            display: none !important;
+        }
+
+        .flex-layer {
+            display: flex !important;
+        }
