@@ -30,9 +30,11 @@ class Fighter {
         if (this.hitFlash > 0) this.hitFlash--;
 
         ctx.save();
-        if (this.hitFlash > 0) {
-            ctx.filter = `brightness(2) drop-shadow(0 0 10px rgba(255,0,0,${this.hitFlash / 10})) saturate(2)`;
-        }
+
+        // PERFORMANCE FIX: Removed expensive ctx.filter
+        // If hitFlash is active, we'll draw an overlay inside the character drawing functions or 
+        // use a simpler global overlay here if needed.
+        // However, the best way to handle "hit flash" without filter lag is a simple color overlay.
 
         ctx.translate(this.x + this.width / 2, this.y + this.height);
         ctx.scale(this.facing, 1);
@@ -40,6 +42,7 @@ class Fighter {
         const breathe = Math.sin(this.tick * 0.1) * 2;
         const walk = Math.abs(this.velX) > 0.1 ? Math.sin(this.tick * 1.5) * 15 : 0;
 
+        // Draw character
         if (this.stats.type === 'god') {
             this.drawApurvGod(ctx, walk, breathe);
         } else if (this.stats.type === 'female_ninja') {
@@ -106,47 +109,34 @@ class Fighter {
             this.drawAnimeChar(ctx, walk, breathe);
         }
 
+        // Apply hit flash overlay manually for performance
+        if (this.hitFlash > 0) {
+            ctx.globalCompositeOperation = 'source-atop';
+            ctx.fillStyle = `rgba(255, 0, 0, ${this.hitFlash * 0.05})`;
+            ctx.fillRect(-100, -250, 200, 300);
+            ctx.globalCompositeOperation = 'source-over';
+        }
+
         /* === VEX’KOR SPECIAL: SWARM PROTOCOL (AFTERIMAGE ASSAULT) === */
         if (this.stats.type === 'vexkor' && this.isSpecial) {
             ctx.save();
-
             const phase = Math.floor(this.attackFrame) % 6;
-
             for (let i = 0; i < 5; i++) {
                 const offsetX = Math.cos(this.tick * 0.8 + i) * 60;
                 const offsetY = Math.sin(this.tick * 0.9 + i) * 25;
-
-                /* Shadow clone */
                 ctx.globalAlpha = 0.12;
                 ctx.fillStyle = '#000';
-                ctx.beginPath();
-                ctx.ellipse(offsetX, -60 + offsetY, 18, 40, 0, 0, Math.PI * 2);
-                ctx.fill();
-
-                /* Red eye flash */
+                ctx.beginPath(); ctx.ellipse(offsetX, -60 + offsetY, 18, 40, 0, 0, Math.PI * 2); ctx.fill();
                 if (i === phase) {
-                    ctx.globalAlpha = 1;
-                    ctx.fillStyle = '#ff2222';
-                    ctx.beginPath();
-                    ctx.arc(offsetX - 4, -70 + offsetY, 3, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.beginPath();
-                    ctx.arc(offsetX + 4, -70 + offsetY, 3, 0, Math.PI * 2);
-                    ctx.fill();
+                    ctx.globalAlpha = 1; ctx.fillStyle = '#ff2222';
+                    ctx.beginPath(); ctx.arc(offsetX - 4, -70 + offsetY, 3, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(offsetX + 4, -70 + offsetY, 3, 0, Math.PI * 2); ctx.fill();
                 }
-
-                /* Slash line */
-                ctx.strokeStyle = 'rgba(255,50,50,0.7)';
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.moveTo(offsetX - 15, -40 + offsetY);
-                ctx.lineTo(offsetX + 15, -70 + offsetY);
-                ctx.stroke();
+                ctx.strokeStyle = 'rgba(255,50,50,0.7)'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(offsetX - 15, -40 + offsetY); ctx.lineTo(offsetX + 15, -70 + offsetY); ctx.stroke();
             }
-
             ctx.restore();
         }
-
 
         ctx.restore();
     }
@@ -3137,188 +3127,273 @@ class Fighter {
     }
 
     drawYxes(ctx, walk, breathe) {
-        // =========================
-        // YXES – ADULT CLEAN STANCE
-        // =========================
-
+        // ===========================================
+        // YXES - THE SEDUCTIVE WIDOW (POSE & FACE REFINE)
+        // ===========================================
         ctx.save();
-        ctx.scale(1, 1.12);
+        ctx.scale(1, 1.35);
 
         // COLORS
         const skin = '#f5cba7';
-        const black = '#1a1a1a';
-        const red = '#b30000';
-        const hair = '#080808';
-        const eye = '#5dade2';
-        const lip = '#c0392b';
+        const black = '#080808';
+        const tacticalRed = '#b30000';
+        const hairRed = '#cc0000';
+        const eye = '#4fc3f7';
+        const lip = '#8b0000';
+        const silver = '#e0e0e0';
+        const shimmer = '#ffffff';
 
         // MOTION
         const t = this.tick;
-        const breath = Math.sin(t * 0.04) * 1.2;
+        const breath = Math.sin(t * 0.04) * 1.8;
 
         // =====================
-        // BACK HAIR (SMALL)
+        // BACK HAIR
         // =====================
         ctx.save();
-        ctx.translate(0, -95 + breathe);
-        ctx.fillStyle = hair;
-
+        ctx.translate(0, -115 + breathe);
+        ctx.fillStyle = hairRed;
         ctx.beginPath();
-        ctx.moveTo(-14, -40);
-        ctx.lineTo(-16, 45);
-        ctx.lineTo(16, 45);
-        ctx.lineTo(14, -40);
-        ctx.fill();
-
-        ctx.fillStyle = red;
-        ctx.beginPath();
-        ctx.moveTo(8, -38);
-        ctx.lineTo(10, 42);
-        ctx.lineTo(13, 42);
-        ctx.lineTo(11, -38);
+        ctx.moveTo(-20, -45);
+        ctx.quadraticCurveTo(-35, 15, -25, 80);
+        ctx.lineTo(25, 80);
+        ctx.quadraticCurveTo(35, 15, 20, -45);
         ctx.fill();
         ctx.restore();
 
         // =====================
-        // LEGS (STRAIGHT)
+        // LEGS & HIPS (Very Curvy)
         // =====================
         ctx.save();
-        ctx.translate(0, -80 + breathe);
+        ctx.translate(0, -100 + breathe);
         ctx.fillStyle = skin;
-        ctx.fillRect(-10, -5, 8, 90);
-        ctx.fillRect(2, -5, 8, 90);
+
+        // Hips / Ass
+        ctx.beginPath();
+        ctx.ellipse(-9, 8, 14, 22, 0, 0, Math.PI * 2);
+        ctx.ellipse(9, 8, 14, 22, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Legs
+        ctx.fillRect(-13, 8, 10, 110);
+        ctx.fillRect(3, 8, 10, 110);
+
         ctx.restore();
 
         // =====================
         // TORSO
         // =====================
         ctx.save();
-        ctx.translate(0, -52 + breathe + breath);
+        ctx.translate(0, -65 + breathe + breath);
 
-        // panties (small, low)
-        ctx.fillStyle = black;
-        ctx.beginPath();
-        ctx.moveTo(-12, 6);
-        ctx.quadraticCurveTo(-16, 14, -10, 26);
-        ctx.lineTo(0, 30);
-        ctx.lineTo(10, 26);
-        ctx.quadraticCurveTo(16, 14, 12, 6);
-        ctx.fill();
-
-        // stomach
+        // Curvy Waist
         ctx.fillStyle = skin;
         ctx.beginPath();
-        ctx.moveTo(-11, -28);
-        ctx.lineTo(11, -28);
-        ctx.lineTo(9, -4);
-        ctx.lineTo(-9, -4);
+        ctx.moveTo(-16, 12);
+        ctx.bezierCurveTo(-22, -15, -10, -25, -14, -55);
+        ctx.lineTo(14, -55);
+        ctx.bezierCurveTo(10, -25, 22, -15, 16, 12);
         ctx.fill();
 
-        // bra
-        ctx.translate(0, -18);
+        // MULTI-STRAP PANTIES
+        ctx.fillStyle = black;
+        // Main bottom
+        ctx.beginPath();
+        ctx.moveTo(-12, 15);
+        ctx.quadraticCurveTo(-15, 25, -10, 38);
+        ctx.lineTo(0, 42);
+        ctx.lineTo(10, 38);
+        ctx.quadraticCurveTo(15, 25, 12, 15);
+        ctx.fill();
+
+        // Multi-straps
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = black;
+        ctx.beginPath(); ctx.moveTo(-18, 5); ctx.lineTo(18, 5); ctx.stroke(); // Top strap
+        ctx.beginPath(); ctx.moveTo(-18, 12); ctx.lineTo(18, 12); ctx.stroke(); // Middle strap
+
+        // Silver/Diamond Accents on panties
+        ctx.fillStyle = silver;
+        ctx.beginPath(); ctx.arc(0, 12, 2.5, 0, Math.PI * 2); ctx.fill(); // Center Ring
+        ctx.fillStyle = shimmer;
+        ctx.fillRect(-12, 11, 4, 1); ctx.fillRect(8, 11, 4, 1); // Diamond details
+
+        // Red Hourglass (Inside center ring)
+        ctx.fillStyle = tacticalRed;
+        ctx.beginPath(); ctx.moveTo(-2, 11.5); ctx.lineTo(2, 11.5); ctx.lineTo(0, 13.5); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-2, 15.5); ctx.lineTo(2, 15.5); ctx.lineTo(0, 13.5); ctx.fill();
+
+        // LARGE BREASTS
+        ctx.translate(0, -40);
+
+        // Cleavage area
+        ctx.fillStyle = skin;
+        ctx.beginPath();
+        ctx.ellipse(-10.5, -4, 13.5, 12.5, 0.25, 0, Math.PI * 2);
+        ctx.ellipse(10.5, -4, 13.5, 12.5, -0.25, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Black Bra Cups
         ctx.fillStyle = black;
         ctx.beginPath();
-        ctx.moveTo(-14, 0);
-        ctx.quadraticCurveTo(-7, -14, 0, -10);
-        ctx.quadraticCurveTo(7, -14, 14, 0);
+        ctx.ellipse(-11, -2, 14.5, 13.5, 0.25, 0, Math.PI * 2);
+        ctx.ellipse(11, -2, 14.5, 13.5, -0.25, 0, Math.PI * 2);
         ctx.fill();
+
+        // SILVER DIAMOND STRAPS
+        ctx.strokeStyle = silver;
+        ctx.setLineDash([2, 1]); // Diamond link look
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(-15, -12); ctx.lineTo(-13, -25); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(15, -12); ctx.lineTo(13, -25); ctx.stroke();
+        ctx.setLineDash([]);
+
         ctx.restore();
 
         // =====================
-        // HEAD
+        // NECK & HEAD
         // =====================
         ctx.save();
-        ctx.translate(0, -98 + breathe);
-        ctx.scale(0.9, 0.9);
+        ctx.translate(0, -118 + breathe);
 
+        // NECK
         ctx.fillStyle = skin;
-        ctx.beginPath();
-        ctx.moveTo(-12, -10);
-        ctx.quadraticCurveTo(-14, 10, 0, 16);
-        ctx.quadraticCurveTo(14, 10, 12, -10);
-        ctx.lineTo(0, -22);
-        ctx.fill();
+        ctx.fillRect(-5, -5, 10, 15);
 
-        ctx.fillStyle = lip;
-        ctx.beginPath();
-        ctx.ellipse(0, 9, 3.5, 2, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        const drawEye = (x, flip) => {
-            ctx.save();
-            ctx.translate(x, 0);
-            ctx.scale(flip, 1);
-            ctx.fillStyle = '#fff';
-            ctx.beginPath();
-            ctx.ellipse(0, 0, 4, 2.2, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = eye;
-            ctx.beginPath();
-            ctx.arc(0, 0, 2, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-        };
-        drawEye(-5, 1);
-        drawEye(5, -1);
-
-        ctx.fillStyle = hair;
-        ctx.beginPath();
-        ctx.moveTo(-12, -14);
-        ctx.lineTo(12, -14);
-        ctx.lineTo(12, -6);
-        ctx.lineTo(-12, -6);
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(0, -14, 12, Math.PI, 0);
-        ctx.fill();
-        ctx.restore();
-
-        // =====================
-        // ARMS (SHOULDER-ATTACHED)
-        // =====================
-        ctx.save();
-
-        // 🔴 THIS IS THE FIX:
-        // Move arms UP to shoulder line (just under bra)
-        ctx.translate(0, -42 + breathe + breath);
-
-        const drawArm = () => {
-            ctx.fillStyle = skin;
-            ctx.fillRect(-3, 0, 6, 32);
-            ctx.fillStyle = red;
-            ctx.fillRect(-4, 22, 8, 6);
-            ctx.fillStyle = skin;
-            ctx.beginPath();
-            ctx.arc(0, 34, 4, 0, Math.PI * 2);
-            ctx.fill();
-        };
-
-        let leftRot = 0.08;
-        let rightRot = -0.08;
-
-        if (this.isAttacking) {
-            leftRot = Math.sin(this.attackFrame * 0.4) * 0.5;
-            rightRot = -1.4;
+        // DIAMOND CHOKER
+        ctx.fillStyle = black;
+        ctx.fillRect(-6, -2, 12, 3);
+        ctx.fillStyle = silver;
+        for (let i = -5; i <= 5; i += 2.5) {
+            ctx.beginPath(); ctx.arc(i, -0.5, 1.2, 0, Math.PI * 2); ctx.fill();
         }
 
-        // Left arm
-        ctx.save();
-        ctx.translate(-16, 0);
-        ctx.rotate(leftRot);
-        drawArm();
+        ctx.translate(0, -14); // Slightly higher for neck room
+        ctx.scale(0.9, 0.9);
+
+        // Face Shape (More defined chin)
+        ctx.fillStyle = skin;
+        ctx.beginPath();
+        ctx.moveTo(-11, -15);
+        ctx.bezierCurveTo(-14, 10, -8, 22, 0, 24);
+        ctx.bezierCurveTo(8, 22, 14, 10, 11, -15);
+        ctx.lineTo(0, -28);
+        ctx.fill();
+
+        // Lips (Plumper)
+        ctx.fillStyle = lip;
+        ctx.beginPath(); ctx.ellipse(0, 15, 6, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#500'; ctx.lineWidth = 0.5; ctx.stroke();
+
+        // Eyes (Seductive / Detailed)
+        const drawSeductiveEye = (x, flip) => {
+            ctx.save();
+            ctx.translate(x, 2);
+            ctx.scale(flip, 1);
+
+            // Eyeliner / Lashes
+            ctx.strokeStyle = '#111';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-7, -1);
+            ctx.quadraticCurveTo(0, -6, 8, -1); // Upper lash line
+            ctx.stroke();
+
+            // Eye lashes (small sweeps)
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(6, -2.5); ctx.lineTo(10, -6); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(4, -3.5); ctx.lineTo(7, -8); ctx.stroke();
+
+            // Iris
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.ellipse(0, 0, 6, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = eye;
+            ctx.beginPath(); ctx.arc(1, 0, 3, 0, Math.PI * 2); ctx.fill();
+
+            // Pupil
+            ctx.fillStyle = '#000';
+            ctx.beginPath(); ctx.arc(1.5, 0, 1.2, 0, Math.PI * 2); ctx.fill();
+
+            ctx.restore();
+        };
+        drawSeductiveEye(-6.5, 1);
+        drawSeductiveEye(6.5, -1);
+
+        // Hair (Refined highlights)
+        ctx.fillStyle = hairRed;
+        ctx.beginPath(); ctx.arc(0, -20, 18, Math.PI, 0); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-18, -20);
+        ctx.lineTo(18, -20);
+        ctx.lineTo(22, 12);
+        ctx.lineTo(14, 4);
+        ctx.lineTo(-14, 4);
+        ctx.lineTo(-22, 12);
+        ctx.fill();
+
+        ctx.strokeStyle = '#ff5252'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(-10, -32); ctx.quadraticCurveTo(0, -38, 10, -32); ctx.stroke();
         ctx.restore();
 
+        // =====================
+        // ARMS (HAND ON SHOULDER POSE)
+        // =====================
+        ctx.save();
+        ctx.translate(0, -62 + breathe + breath);
+
+        const drawArm = (isPoseSide) => {
+            ctx.fillStyle = skin;
+            if (isPoseSide && !this.isAttacking) {
+                // Hand to shoulder (More natural curve)
+                ctx.save();
+                ctx.translate(-2, 0);
+                ctx.rotate(-2.6); // Sharp bend
+                ctx.fillRect(-3.5, 0, 7, 25); // Upper arm
+                ctx.translate(0, 25);
+                ctx.rotate(0.5); // Forearm angle
+                ctx.fillRect(-3, 0, 6, 20); // Forearm
+                ctx.translate(0, 18);
+                // Hand on shoulder
+                ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            } else {
+                ctx.fillRect(-3.5, 0, 7, 45);
+                ctx.beginPath(); ctx.arc(0, 48, 6.5, 0, Math.PI * 2); ctx.fill();
+            }
+        };
+
+        let leftRot = 0.15;
+        let rightRot = -0.15;
+        if (this.isAttacking) {
+            leftRot = Math.sin(this.attackFrame * 0.4) * 0.7;
+            rightRot = -1.8;
+        }
+
+        // Left arm (Pose Side)
+        ctx.save(); ctx.translate(-26, 0); if (!this.isAttacking) ctx.rotate(0.2); drawArm(true); ctx.restore();
         // Right arm
-        ctx.save();
-        ctx.translate(16, 0);
-        ctx.rotate(rightRot);
-        drawArm();
-        ctx.restore();
+        ctx.save(); ctx.translate(26, 0); ctx.rotate(rightRot); drawArm(false); ctx.restore();
 
         ctx.restore();
 
-        ctx.restore(); // end scale
+        // =====================
+        // SPECIAL EFFECTS
+        // =====================
+        if (this.isSpecial && this.isAttacking) {
+            ctx.save();
+            ctx.translate(0, -50);
+            const radius = this.attackFrame * 22;
+            ctx.strokeStyle = tacticalRed;
+            ctx.lineWidth = 6;
+            ctx.setLineDash([15, 8]);
+            ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.stroke();
+            ctx.globalAlpha = 0.2;
+            ctx.fillStyle = tacticalRed;
+            ctx.beginPath(); ctx.arc(0, 0, radius * 0.9, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+        }
+
+        ctx.restore();
     }
 
     drawFrost(ctx, walk, breathe) {
